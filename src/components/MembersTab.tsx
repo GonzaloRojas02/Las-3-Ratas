@@ -8,34 +8,55 @@ export function MembersTab({
   onRemove,
 }: {
   members: User[]
-  onAdd: (name: string) => void
-  onUpdate: (id: string, name: string) => void
+  onAdd: (name: string, alias?: string) => void
+  onUpdate: (id: string, name: string, alias?: string) => void
   onRemove: (id: string) => void
 }) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editName, setEditName] = useState('')
+  const [editAlias, setEditAlias] = useState('')
   const [newName, setNewName] = useState('')
+  const [newAlias, setNewAlias] = useState('')
+  const [copiedId, setCopiedId] = useState<string | null>(null)
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault()
     const name = newName.trim()
     if (!name) return
-    onAdd(name)
+    onAdd(name, newAlias.trim() || undefined)
     setNewName('')
+    setNewAlias('')
   }
 
   const startEdit = (member: User) => {
     setEditingId(member.id)
     setEditName(member.name)
+    setEditAlias(member.alias ?? '')
   }
 
   const handleSave = () => {
     const name = editName.trim()
     if (name && editingId) {
-      onUpdate(editingId, name)
+      onUpdate(editingId, name, editAlias.trim() || undefined)
     }
     setEditingId(null)
     setEditName('')
+    setEditAlias('')
+  }
+
+  const copyAlias = async (id: string, alias: string) => {
+    try {
+      await navigator.clipboard.writeText(alias)
+    } catch {
+      const ta = document.createElement('textarea')
+      ta.value = alias
+      document.body.appendChild(ta)
+      ta.select()
+      document.execCommand('copy')
+      document.body.removeChild(ta)
+    }
+    setCopiedId(id)
+    setTimeout(() => setCopiedId(null), 1500)
   }
 
   return (
@@ -56,6 +77,13 @@ export function MembersTab({
           className="flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
           autoFocus
         />
+        <input
+          type="text"
+          value={newAlias}
+          onChange={(e) => setNewAlias(e.target.value)}
+          placeholder="Alias (opcional)"
+          className="flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+        />
         <button
           type="submit"
           disabled={!newName.trim()}
@@ -70,6 +98,7 @@ export function MembersTab({
           <thead>
             <tr className="border-b border-slate-800 bg-slate-900/50">
               <th className="px-4 py-3 text-left text-sm font-semibold text-slate-400">Nombre</th>
+              <th className="px-4 py-3 text-left text-sm font-semibold text-slate-400">Alias</th>
               <th className="px-4 py-3 text-left text-sm font-semibold text-slate-400">Acciones</th>
             </tr>
           </thead>
@@ -87,6 +116,14 @@ export function MembersTab({
                       />
                     </td>
                     <td className="px-4 py-3">
+                      <input
+                        value={editAlias}
+                        onChange={(e) => setEditAlias(e.target.value)}
+                        placeholder="Alias (opcional)"
+                        className="w-full px-2 py-1 rounded bg-slate-900 border border-emerald-500 text-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                      />
+                    </td>
+                    <td className="px-4 py-3">
                       <button
                         onClick={handleSave}
                         className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium"
@@ -97,6 +134,7 @@ export function MembersTab({
                         onClick={() => {
                           setEditingId(null)
                           setEditName(member.name)
+                          setEditAlias(member.alias ?? '')
                         }}
                         className="ml-2 px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs"
                       >
@@ -107,6 +145,21 @@ export function MembersTab({
                 ) : (
                   <>
                     <td className="px-4 py-3 text-white font-medium">{member.name}</td>
+                    <td className="px-4 py-3 text-white">
+                      {member.alias ? (
+                        <span className="flex items-center gap-2">
+                          <span className="text-emerald-400">{member.alias}</span>
+                          <button
+                            onClick={() => copyAlias(member.id, member.alias!)}
+                            className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs"
+                          >
+                            {copiedId === member.id ? '¡Copiado!' : 'Copiar'}
+                          </button>
+                        </span>
+                      ) : (
+                        <span className="text-slate-500 italic">sin alias</span>
+                      )}
+                    </td>
                     <td className="px-4 py-3 flex items-center gap-2">
                       <button
                         onClick={() => startEdit(member)}

@@ -40,22 +40,57 @@ export function App() {
   const products = group?.products ?? []
   const expenses = group?.expenses ?? []
 
-  const addMember = (name: string) => {
+  const addMember = (name: string, alias?: string) => {
     setGroup((g: Group | null) => {
       if (!g) return g
-      const newMember: User = { id: crypto.randomUUID(), name }
+      const newMember: User = { id: crypto.randomUUID(), name, alias }
       return { ...g, members: [...g.members, newMember] }
     })
   }
 
-  const updateMember = (id: string, name: string) => {
+  const updateMember = (id: string, name: string, alias?: string) => {
     setGroup((g: Group | null) => {
       if (!g) return g
       return {
         ...g,
-        members: g.members.map((m: User) => (m.id === id ? { ...m, name } : m)),
+        members: g.members.map((m: User) => (m.id === id ? { ...m, name, alias } : m)),
       }
     })
+  }
+
+  const [showGroupsModal, setShowGroupsModal] = useState(false)
+  const [savedGroups, setSavedGroups] = useState<{ name: string; members: { name: string; alias?: string }[] }[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('las3ratas_saved_groups') || '[]')
+    } catch {
+      return []
+    }
+  })
+  const [newGroupName, setNewGroupName] = useState('')
+
+  const saveCurrentGroupMembers = () => {
+    const name = newGroupName.trim()
+    if (!name || !group) return
+    const entry = { name, members: group.members.map((m) => ({ name: m.name, alias: m.alias })) }
+    const next = [...savedGroups, entry]
+    setSavedGroups(next)
+    localStorage.setItem('las3ratas_saved_groups', JSON.stringify(next))
+    setNewGroupName('')
+  }
+
+  const loadSavedGroup = (entry: { name: string; members: { name: string; alias?: string }[] }) => {
+    setGroup((g: Group | null) => {
+      if (!g) return g
+      const loaded = entry.members.map((m) => ({ id: crypto.randomUUID(), name: m.name, alias: m.alias }))
+      return { ...g, members: loaded, expenses: [], products: [] }
+    })
+    setShowGroupsModal(false)
+  }
+
+  const deleteSavedGroup = (name: string) => {
+    const next = savedGroups.filter((g) => g.name !== name)
+    setSavedGroups(next)
+    localStorage.setItem('las3ratas_saved_groups', JSON.stringify(next))
   }
 
   const removeMember = (id: string) => {
@@ -182,6 +217,13 @@ export function App() {
           </div>
           <div className="flex items-center gap-2">
             <button
+              onClick={() => setShowGroupsModal(true)}
+              className="px-2 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm"
+              title="Grupos guardados"
+            >
+              📋
+            </button>
+            <button
               onClick={() => setResetConfirm(true)}
               className="px-2 py-1.5 rounded bg-slate-800 hover:bg-red-900/50 text-red-400 hover:text-red-300 text-sm"
               title="Reiniciar juntada"
@@ -245,6 +287,65 @@ export function App() {
           />
         )}
       </main>
+
+      {showGroupsModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="bg-slate-900 border border-slate-700 rounded-xl p-6 max-w-md w-full shadow-2xl space-y-4">
+            <h3 className="text-lg font-bold text-white">Grupos guardados</h3>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newGroupName}
+                onChange={(e) => setNewGroupName(e.target.value)}
+                placeholder="Nombre del grupo"
+                className="flex-1 px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+              <button
+                onClick={saveCurrentGroupMembers}
+                disabled={!newGroupName.trim()}
+                className="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-medium"
+              >
+                Guardar actuales
+              </button>
+            </div>
+            <div className="space-y-2 max-h-60 overflow-y-auto">
+              {savedGroups.length === 0 && (
+                <p className="text-slate-500 text-sm">No hay grupos guardados.</p>
+              )}
+              {savedGroups.map((g) => (
+                <div key={g.name} className="flex items-center justify-between bg-slate-800 border border-slate-700 rounded-lg px-3 py-2">
+                  <div>
+                    <div className="text-white font-medium text-sm">{g.name}</div>
+                    <div className="text-slate-400 text-xs">{g.members.length} integrantes</div>
+                  </div>
+                  <div className="flex gap-1">
+                    <button
+                      onClick={() => loadSavedGroup(g)}
+                      className="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs"
+                    >
+                      Cargar
+                    </button>
+                    <button
+                      onClick={() => deleteSavedGroup(g.name)}
+                      className="px-2 py-1 rounded bg-slate-700 hover:bg-red-900/50 text-red-400 text-xs"
+                    >
+                      Borrar
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-end">
+              <button
+                onClick={() => setShowGroupsModal(false)}
+                className="px-4 py-2 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {resetConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">

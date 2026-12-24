@@ -7,11 +7,27 @@ export function BalancesTab({
   products,
   expenses,
 }: {
-  members: { id: string; name: string }[]
+  members: { id: string; name: string; alias?: string }[]
   products: Product[]
   expenses: Expense[]
 }) {
+  const [copiedAlias, setCopiedAlias] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+
+  const copyAlias = async (alias: string) => {
+    try {
+      await navigator.clipboard.writeText(alias)
+    } catch {
+      const ta = document.createElement('textarea')
+      ta.value = alias
+      document.body.appendChild(ta)
+      ta.select()
+      document.execCommand('copy')
+      document.body.removeChild(ta)
+    }
+    setCopiedAlias(alias)
+    setTimeout(() => setCopiedAlias(null), 1500)
+  }
 
   const balances = computeBalances(members, products, expenses)
   const transfers = computeTransfers(balances)
@@ -56,8 +72,11 @@ export function BalancesTab({
       lines.push('*Transferencias sugeridas:*')
       transfers.forEach((t) => {
         const from = members.find((m) => m.id === t.from)?.name ?? t.from
-        const to = members.find((m) => m.id === t.to)?.name ?? t.to
-        lines.push(`• ${from} → ${to}: ${formatMoney(t.amount)}`)
+        const toMember = members.find((m) => m.id === t.to)
+        const to = toMember?.name ?? t.to
+        const alias = toMember?.alias
+        const aliasPart = alias ? ` (alias: ${alias})` : ''
+        lines.push(`• ${from} → ${to}${aliasPart}: ${formatMoney(t.amount)}`)
       })
     }
     return lines.join('\n')
@@ -141,10 +160,25 @@ export function BalancesTab({
           <div className="space-y-2">
             {transfers.map((t, i) => {
               const from = members.find((m) => m.id === t.from)?.name ?? t.from
-              const to = members.find((m) => m.id === t.to)?.name ?? t.to
+              const toMember = members.find((m) => m.id === t.to)
+              const to = toMember?.name ?? t.to
+              const alias = toMember?.alias
               return (
                 <div key={i} className="flex items-center justify-between px-3 py-2 rounded bg-slate-800 border border-slate-700">
-                  <span className="text-white">{from} → {to}</span>
+                  <div className="flex flex-col">
+                    <span className="text-white">{from} → {to}</span>
+                    {alias && (
+                      <span className="text-xs text-emerald-400 flex items-center gap-2 mt-1">
+                        Alias: {alias}
+                        <button
+                          onClick={() => copyAlias(alias)}
+                          className="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-300 text-xs"
+                        >
+                          {copiedAlias === alias ? '¡Copiado!' : 'Copiar alias'}
+                        </button>
+                      </span>
+                    )}
+                  </div>
                   <span className="text-emerald-400 font-semibold">{formatMoney(t.amount)}</span>
                 </div>
               )

@@ -3,6 +3,7 @@
 export interface User {
   id: string
   name: string
+  alias?: string // alias opcional para transferencias/pagos
   color?: string // color de acento opcional para cada integrante
 }
 

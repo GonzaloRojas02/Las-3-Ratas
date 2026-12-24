@@ -98,8 +98,8 @@ export function ProductsTab({
       </div>
 
       {/* Formulario de nuevo producto */}
-      <form onSubmit={handleAdd} className="space-y-4 max-w-lg bg-slate-900/50 p-4 rounded-xl border border-slate-800">
-        <div className="grid grid-cols-1 sm:grid-cols-1 gap-4">
+      <form onSubmit={handleAdd} className="space-y-4 w-full bg-slate-900/50 p-4 rounded-xl border border-slate-800">
+        <div className="grid grid-cols-1 gap-4">
           <select
             value={newProduct.expenseId}
             onChange={(e) => setNewProduct({ ...newProduct, expenseId: e.target.value })}

@@ -112,8 +112,9 @@ export function ExpensesTab({
         </p>
       </div>
 
-      <form onSubmit={handleAdd} className="space-y-4 max-w-md">
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+      <form onSubmit={handleAdd} className="space-y-4 w-full">
+        <div className="grid grid-cols-1 md:grid-cols-[1fr_160px_180px_auto] gap-4 w-full">
+
           <input
             type="text"
             value={newExpense.description}

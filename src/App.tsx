@@ -61,13 +61,20 @@ export function App() {
   const removeMember = (id: string) => {
     setGroup((g: Group | null) => {
       if (!g) return g
+      const remainingMembers = g.members.filter((m: User) => m.id !== id)
+      const removedExpenseIds = new Set(
+        g.expenses.filter((e: Expense) => e.paidById === id).map((e) => e.id),
+      )
       return {
         ...g,
-        members: g.members.filter((m: User) => m.id !== id),
-        products: g.products.map((p: Product) =>
-          p.payerId === id ? { ...p, payerId: g.members[0]?.id ?? '' } : p,
-        ),
+        members: remainingMembers,
         expenses: g.expenses.filter((e: Expense) => e.paidById !== id),
+        products: g.products
+          .filter((p: Product) => !removedExpenseIds.has(p.expenseId))
+          .map((p: Product) => ({
+            ...p,
+            checkedMemberIds: p.checkedMemberIds.filter((cid) => cid !== id),
+          })),
       }
     })
   }
@@ -93,7 +100,21 @@ export function App() {
   const removeExpense = (id: string) => {
     setGroup((g: Group | null) => {
       if (!g) return g
-      return { ...g, expenses: g.expenses.filter((e: Expense) => e.id !== id) }
+      const linked = g.products.some((p: Product) => p.expenseId === id)
+      if (linked) {
+        if (
+          !window.confirm(
+            'Este gasto está vinculado a uno o más productos. Borrarlo eliminará esos productos también. ¿Continuar?'
+          )
+        ) {
+          return g
+        }
+      }
+      return {
+        ...g,
+        expenses: g.expenses.filter((e: Expense) => e.id !== id),
+        products: g.products.filter((p: Product) => p.expenseId !== id),
+      }
     })
   }
 
@@ -222,6 +243,7 @@ export function App() {
         {activeTab === 'products' && (
           <ProductsTab
             products={products}
+            expenses={expenses}
             members={members}
             onAdd={addProduct}
             onUpdate={updateProduct}

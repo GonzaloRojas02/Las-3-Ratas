@@ -62,8 +62,30 @@ export function computeBalances(
     totalsConsumed.set(m.id, 0)
   })
 
-  // Gastos: quien pagó suma al total pagado; se divide entre todos por defecto
+  // Qué gastos ya están vinculados a un producto (para no dividirlos dos veces)
+  const linkedExpenseIds = new Set(products.map((p) => p.expenseId))
+
+  // Productos: el monto y pagador se heredan del gasto vinculado;
+  // se divide entre los tildados del producto (si los hay)
+  products.forEach((p) => {
+    const expense = expenses.find((e) => e.id === p.expenseId)
+    if (!expense) return
+
+    const paid = totalsPaid.get(expense.paidById) ?? 0
+    totalsPaid.set(expense.paidById, paid + expense.amount)
+
+    const share =
+      p.checkedMemberIds.length > 0 ? expense.amount / p.checkedMemberIds.length : 0
+    p.checkedMemberIds.forEach((memberId) => {
+      const c = totalsConsumed.get(memberId) ?? 0
+      totalsConsumed.set(memberId, c + share)
+    })
+  })
+
+  // Gastos sin producto vinculado: se dividen entre todos los integrantes por defecto
   expenses.forEach((e) => {
+    if (linkedExpenseIds.has(e.id)) return
+
     const paid = totalsPaid.get(e.paidById) ?? 0
     totalsPaid.set(e.paidById, paid + e.amount)
 
@@ -71,18 +93,6 @@ export function computeBalances(
     members.forEach((m) => {
       const c = totalsConsumed.get(m.id) ?? 0
       totalsConsumed.set(m.id, c + share)
-    })
-  })
-
-  // Productos: precio se divide entre los tildados; el pagador suma al total pagado
-  products.forEach((p) => {
-    const paid = totalsPaid.get(p.payerId) ?? 0
-    totalsPaid.set(p.payerId, paid + p.price)
-
-    const share = p.checkedMemberIds.length > 0 ? p.price / p.checkedMemberIds.length : 0
-    p.checkedMemberIds.forEach((memberId) => {
-      const c = totalsConsumed.get(memberId) ?? 0
-      totalsConsumed.set(memberId, c + share)
     })
   })
 

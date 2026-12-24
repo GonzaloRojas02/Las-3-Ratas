@@ -8,9 +8,7 @@ export interface User {
 
 export interface Product {
   id: string
-  name: string
-  price: number
-  payerId: string // quién pagó el producto
+  expenseId: string // gasto del que hereda monto y quién pagó
   checkedMemberIds: string[] // integrantes que lo consumen (checkboxes)
 }
 

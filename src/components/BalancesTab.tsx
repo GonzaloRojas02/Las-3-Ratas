@@ -73,7 +73,7 @@ export function BalancesTab({
       </div>
 
       {/* Tarjetas resumen */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 gap-4">
         <StatCard
           label="Gastó"
           value={formatMoney(totalPaid)}
@@ -84,12 +84,14 @@ export function BalancesTab({
           value={formatMoney(totalConsumed)}
           accent="amber"
         />
-        <StatCard
-          label="Saldo neto"
-          value={netTotal >= 0 ? `+${formatMoney(netTotal)}` : formatMoney(netTotal)}
-          accent={netTotal >= 0 ? 'emerald' : 'amber'}
-        />
       </div>
+
+      {Math.abs(totalPaid - totalConsumed) > 0.05 && (
+        <div className="text-xs text-amber-400 bg-amber-900/20 border border-amber-700/50 rounded-lg px-3 py-2">
+          ⚠ Descuadre: la diferencia entre Gastó y Consumió es de{' '}
+          {formatMoney(Math.abs(totalPaid - totalConsumed))}.
+        </div>
+      )}
 
       {/* Tabla de saldos */}
       <div className="overflow-x-auto">

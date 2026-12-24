@@ -46,7 +46,7 @@ export function BalancesTab({
     lines.push(`*Total consumido:* ${formatMoney(totalConsumed)}`)
     lines.push(`*Saldo neto:* ${formatMoney(netTotal)}`)
     lines.push('')
-    lines.push('*Saldos por persona:*')
+    lines.push('*Pagos por persona:*')
     balances.forEach((b) => {
       const sign = b.net >= 0 ? '+' : ''
       lines.push(`• ${b.name}: ${sign}${formatMoney(b.net)}`)
@@ -66,7 +66,7 @@ export function BalancesTab({
   return (
     <div className="space-y-6 p-4 sm:p-6">
       <div>
-        <h2 className="text-xl font-semibold text-white mb-2">Saldos y balances</h2>
+        <h2 className="text-xl font-semibold text-white mb-2">Pagos y balances</h2>
         <p className="text-sm text-slate-400">
           Quién le debe a quién, con el mínimo de transferencias posible.
         </p>
@@ -93,7 +93,7 @@ export function BalancesTab({
         </div>
       )}
 
-      {/* Tabla de saldos */}
+      {/* Tabla de pagos */}
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse border border-slate-800 rounded-xl">
           <thead>

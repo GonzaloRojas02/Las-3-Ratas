@@ -164,7 +164,7 @@ export function App() {
     members: 'Integrantes',
     expenses: 'Gastos',
     products: 'Productos',
-    balances: 'Saldos',
+    balances: 'Pagos',
   }
 
   return (

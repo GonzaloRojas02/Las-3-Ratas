@@ -75,12 +75,12 @@ export function BalancesTab({
       {/* Tarjetas resumen */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
-          label="Total pagado"
+          label="Gastó"
           value={formatMoney(totalPaid)}
           accent="emerald"
         />
         <StatCard
-          label="Total consumido"
+          label="Consumió"
           value={formatMoney(totalConsumed)}
           accent="amber"
         />
@@ -97,36 +97,29 @@ export function BalancesTab({
           <thead>
             <tr className="border-b border-slate-800 bg-slate-900/50">
               <th className="px-4 py-3 text-left text-sm font-semibold text-slate-400">Integrante</th>
-              <th className="px-4 py-3 text-left text-sm font-semibold text-slate-400">Pagó</th>
+              <th className="px-4 py-3 text-left text-sm font-semibold text-slate-400">Gastó</th>
               <th className="px-4 py-3 text-left text-sm font-semibold text-slate-400">Consumió</th>
-              <th className="px-4 py-3 text-left text-sm font-semibold text-slate-400">Saldo neto</th>
-              <th className="px-4 py-3 text-left text-sm font-semibold text-slate-400">Estado</th>
+              <th className="px-4 py-3 text-left text-sm font-semibold text-slate-400">A favor / Te falta</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800">
             {balances.map((b) => {
-              const isCreditor = b.net > 0.01
-              const isDebtor = b.net < -0.01
+              const net = b.totalPaid - b.totalConsumed
+              const isFavor = net > 0.01
+              const isFalta = net < -0.01
               return (
                 <tr key={b.memberId} className="hover:bg-slate-900/30 transition">
                   <td className="px-4 py-3 text-white font-medium">{b.name}</td>
                   <td className="px-4 py-3 text-white">{formatMoney(b.totalPaid)}</td>
                   <td className="px-4 py-3 text-white">{formatMoney(b.totalConsumed)}</td>
                   <td className="px-4 py-3">
-                    <span className={`font-medium ${isCreditor ? 'text-emerald-400' : isDebtor ? 'text-amber-400' : 'text-slate-400'}`}>
-                      {b.net >= 0 ? '+' : ''}{formatMoney(b.net)}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className={`px-2 py-1 rounded text-xs font-bold ${
-                      isCreditor
-                        ? 'bg-emerald-900/50 text-emerald-400 border border-emerald-700/50'
-                        : isDebtor
-                        ? 'bg-amber-900/50 text-amber-400 border border-amber-700/50'
-                        : 'bg-slate-800 text-slate-500 border border-slate-700/50'
-                    }`}>
-                      {isCreditor ? 'Le deben' : isDebtor ? 'Debe' : 'Al día'}
-                    </span>
+                    {isFavor ? (
+                      <span className="text-emerald-400 font-semibold">A favor {formatMoney(net)}</span>
+                    ) : isFalta ? (
+                      <span className="text-amber-400 font-semibold">Te falta {formatMoney(-net)}</span>
+                    ) : (
+                      <span className="text-slate-400">$ 0,00</span>
+                    )}
                   </td>
                 </tr>
               )

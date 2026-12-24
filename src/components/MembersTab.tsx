@@ -68,13 +68,13 @@ export function MembersTab({
         </p>
       </div>
 
-      <form onSubmit={handleAdd} className="flex flex-col sm:flex-row gap-2 max-w-md">
+      <form onSubmit={handleAdd} className="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-2 w-full">
         <input
           type="text"
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           placeholder="Nombre del integrante"
-          className="flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+          className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
           autoFocus
         />
         <input
@@ -82,7 +82,7 @@ export function MembersTab({
           value={newAlias}
           onChange={(e) => setNewAlias(e.target.value)}
           placeholder="Alias (opcional)"
-          className="flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+          className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
         />
         <button
           type="submit"
@@ -99,7 +99,7 @@ export function MembersTab({
             <tr className="border-b border-slate-800 bg-slate-900/50">
               <th className="px-4 py-3 text-left text-sm font-semibold text-slate-400">Nombre</th>
               <th className="px-4 py-3 text-left text-sm font-semibold text-slate-400">Alias</th>
-              <th className="px-4 py-3 text-left text-sm font-semibold text-slate-400">Acciones</th>
+              <th className="px-4 py-3 text-right text-sm font-semibold text-slate-400">Acciones</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800">
@@ -123,7 +123,7 @@ export function MembersTab({
                         className="w-full px-2 py-1 rounded bg-slate-900 border border-emerald-500 text-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                       />
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 text-right">
                       <button
                         onClick={handleSave}
                         className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium"
@@ -160,7 +160,7 @@ export function MembersTab({
                         <span className="text-slate-500 italic">sin alias</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 flex items-center gap-2">
+                    <td className="px-4 py-3 text-right">
                       <button
                         onClick={() => startEdit(member)}
                         className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs"
@@ -169,7 +169,7 @@ export function MembersTab({
                       </button>
                       <button
                         onClick={() => onRemove(member.id)}
-                        className="px-3 py-1.5 rounded bg-slate-800 hover:bg-red-900/50 text-red-400 hover:text-red-300 text-xs"
+                        className="ml-2 px-3 py-1.5 rounded bg-slate-800 hover:bg-red-900/50 text-red-400 hover:text-red-300 text-xs"
                       >
                         Borrar
                       </button>

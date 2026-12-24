@@ -1,0 +1,139 @@
+import { useState } from 'react'
+import type { User } from '../types'
+
+export function MembersTab({
+  members,
+  onAdd,
+  onUpdate,
+  onRemove,
+}: {
+  members: User[]
+  onAdd: (name: string) => void
+  onUpdate: (id: string, name: string) => void
+  onRemove: (id: string) => void
+}) {
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editName, setEditName] = useState('')
+  const [newName, setNewName] = useState('')
+
+  const handleAdd = (e: React.FormEvent) => {
+    e.preventDefault()
+    const name = newName.trim()
+    if (!name) return
+    onAdd(name)
+    setNewName('')
+  }
+
+  const startEdit = (member: User) => {
+    setEditingId(member.id)
+    setEditName(member.name)
+  }
+
+  const handleSave = () => {
+    const name = editName.trim()
+    if (name && editingId) {
+      onUpdate(editingId, name)
+    }
+    setEditingId(null)
+    setEditName('')
+  }
+
+  return (
+    <div className="space-y-6 p-4 sm:p-6">
+      <div>
+        <h2 className="text-xl font-semibold text-white mb-2">Integrantes</h2>
+        <p className="text-sm text-slate-400">
+          Agregá los amigos de la juntada para calcular quién le debe a quién.
+        </p>
+      </div>
+
+      <form onSubmit={handleAdd} className="flex flex-col sm:flex-row gap-2 max-w-md">
+        <input
+          type="text"
+          value={newName}
+          onChange={(e) => setNewName(e.target.value)}
+          placeholder="Nombre del integrante"
+          className="flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+          autoFocus
+        />
+        <button
+          type="submit"
+          disabled={!newName.trim()}
+          className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium transition"
+        >
+          Agregar
+        </button>
+      </form>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-left border-collapse border border-slate-800 rounded-xl">
+          <thead>
+            <tr className="border-b border-slate-800 bg-slate-900/50">
+              <th className="px-4 py-3 text-left text-sm font-semibold text-slate-400">Nombre</th>
+              <th className="px-4 py-3 text-left text-sm font-semibold text-slate-400">Acciones</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-800">
+            {members.map((member) => (
+              <tr key={member.id} className="hover:bg-slate-900/30 transition">
+                {editingId === member.id ? (
+                  <>
+                    <td className="px-4 py-3">
+                      <input
+                        value={editName}
+                        onChange={(e) => setEditName(e.target.value)}
+                        className="w-full px-2 py-1 rounded bg-slate-900 border border-emerald-500 text-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                        autoFocus
+                      />
+                    </td>
+                    <td className="px-4 py-3">
+                      <button
+                        onClick={handleSave}
+                        className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium"
+                      >
+                        Guardar
+                      </button>
+                      <button
+                        onClick={() => {
+                          setEditingId(null)
+                          setEditName(member.name)
+                        }}
+                        className="ml-2 px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs"
+                      >
+                        Cancelar
+                      </button>
+                    </td>
+                  </>
+                ) : (
+                  <>
+                    <td className="px-4 py-3 text-white font-medium">{member.name}</td>
+                    <td className="px-4 py-3 flex items-center gap-2">
+                      <button
+                        onClick={() => startEdit(member)}
+                        className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        onClick={() => onRemove(member.id)}
+                        className="px-3 py-1.5 rounded bg-slate-800 hover:bg-red-900/50 text-red-400 hover:text-red-300 text-xs"
+                      >
+                        Borrar
+                      </button>
+                    </td>
+                  </>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {members.length === 0 && (
+        <div className="flex flex-col items-center justify-center py-12 text-center">
+          <p className="text-slate-500">No hay integrantes todavía.</p>
+        </div>
+      )}
+    </div>
+  )
+}

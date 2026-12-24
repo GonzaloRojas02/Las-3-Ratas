@@ -1,0 +1,268 @@
+import { useEffect, useState } from 'react'
+import { loadGroup, saveGroup } from './lib/persistence'
+import { MembersTab } from './components/MembersTab'
+import { ExpensesTab } from './components/ExpensesTab'
+import { ProductsTab } from './components/ProductsTab'
+import { BalancesTab } from './components/BalancesTab'
+import type { Group, Tab, User, Product, Expense } from './types'
+
+const TABS: Tab[] = ['members', 'expenses', 'products', 'balances']
+const INITIAL_NAME = 'Las 3 Ratas'
+
+const emptyGroup = (): Group => ({
+  id: crypto.randomUUID(),
+  name: INITIAL_NAME,
+  members: [],
+  products: [],
+  expenses: [],
+  createdAt: new Date().toISOString(),
+})
+
+export function App() {
+  const [group, setGroup] = useState<Group | null>(null)
+  const [activeTab, setActiveTab] = useState<Tab>('members')
+  const [resetConfirm, setResetConfirm] = useState(false)
+
+  useEffect(() => {
+    const saved = loadGroup()
+    if (saved) {
+      setGroup(saved)
+    } else {
+      setGroup(emptyGroup())
+    }
+  }, [])
+
+  useEffect(() => {
+    if (group) saveGroup(group)
+  }, [group])
+
+  const members = group?.members ?? []
+  const products = group?.products ?? []
+  const expenses = group?.expenses ?? []
+
+  const addMember = (name: string) => {
+    setGroup((g: Group | null) => {
+      if (!g) return g
+      const newMember: User = { id: crypto.randomUUID(), name }
+      return { ...g, members: [...g.members, newMember] }
+    })
+  }
+
+  const updateMember = (id: string, name: string) => {
+    setGroup((g: Group | null) => {
+      if (!g) return g
+      return {
+        ...g,
+        members: g.members.map((m: User) => (m.id === id ? { ...m, name } : m)),
+      }
+    })
+  }
+
+  const removeMember = (id: string) => {
+    setGroup((g: Group | null) => {
+      if (!g) return g
+      return {
+        ...g,
+        members: g.members.filter((m: User) => m.id !== id),
+        products: g.products.map((p: Product) =>
+          p.payerId === id ? { ...p, payerId: g.members[0]?.id ?? '' } : p,
+        ),
+        expenses: g.expenses.filter((e: Expense) => e.paidById !== id),
+      }
+    })
+  }
+
+  const addExpense = (expense: Omit<Expense, 'id'>) => {
+    setGroup((g: Group | null) => {
+      if (!g) return g
+      const newExpense: Expense = { ...expense, id: crypto.randomUUID() }
+      return { ...g, expenses: [...g.expenses, newExpense] }
+    })
+  }
+
+  const updateExpense = (id: string, changes: Partial<Expense>) => {
+    setGroup((g: Group | null) => {
+      if (!g) return g
+      return {
+        ...g,
+        expenses: g.expenses.map((e: Expense) => (e.id === id ? { ...e, ...changes } : e)),
+      }
+    })
+  }
+
+  const removeExpense = (id: string) => {
+    setGroup((g: Group | null) => {
+      if (!g) return g
+      return { ...g, expenses: g.expenses.filter((e: Expense) => e.id !== id) }
+    })
+  }
+
+  const toggleExpensePaid = (id: string) => {
+    setGroup((g: Group | null) => {
+      if (!g) return g
+      return {
+        ...g,
+        expenses: g.expenses.map((e: Expense) =>
+          e.id === id ? { ...e, paid: !e.paid } : e,
+        ),
+      }
+    })
+  }
+
+  const addProduct = (product: Omit<Product, 'id'>) => {
+    setGroup((g: Group | null) => {
+      if (!g) return g
+      const newProduct: Product = { ...product, id: crypto.randomUUID() }
+      return { ...g, products: [...g.products, newProduct] }
+    })
+  }
+
+  const updateProduct = (id: string, changes: Partial<Product>) => {
+    setGroup((g: Group | null) => {
+      if (!g) return g
+      return {
+        ...g,
+        products: g.products.map((p: Product) => (p.id === id ? { ...p, ...changes } : p)),
+      }
+    })
+  }
+
+  const removeProduct = (id: string) => {
+    setGroup((g: Group | null) => {
+      if (!g) return g
+      return { ...g, products: g.products.filter((p: Product) => p.id !== id) }
+    })
+  }
+
+  const resetGroup = () => {
+    setGroup(emptyGroup())
+    setResetConfirm(false)
+  }
+
+  const tabLabel: Record<Tab, string> = {
+    members: 'Integrantes',
+    expenses: 'Gastos',
+    products: 'Productos',
+    balances: 'Saldos',
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100">
+      <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-10">
+        <div className="flex items-center justify-between px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded bg-emerald-600 flex items-center justify-center text-white font-bold text-xs">
+              3R
+            </div>
+            <span className="font-bold text-lg tracking-tight">Las 3 Ratas</span>
+          </div>
+          <div className="hidden sm:flex gap-1">
+            {TABS.map((t) => (
+              <button
+                key={t}
+                onClick={() => setActiveTab(t)}
+                className={`px-3 py-2 rounded-lg text-sm font-medium transition ${
+                  activeTab === t
+                    ? 'bg-emerald-600 text-white shadow-[0_0_15px_rgba(16,185,129,0.25)]'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                }`}
+              >
+                {tabLabel[t]}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setResetConfirm(true)}
+              className="px-2 py-1.5 rounded bg-slate-800 hover:bg-red-900/50 text-red-400 hover:text-red-300 text-sm"
+              title="Reiniciar juntada"
+            >
+              🗑️
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Navegación móvil inferior o superior */}
+      <div className="sm:hidden flex border-b border-slate-800 bg-slate-900/50 overflow-x-auto">
+        {TABS.map((t) => (
+          <button
+            key={t}
+            onClick={() => setActiveTab(t)}
+            className={`flex-1 py-3 px-2 text-xs font-medium text-center whitespace-nowrap transition ${
+              activeTab === t
+                ? 'bg-emerald-600/20 text-emerald-400 border-b-2 border-emerald-500'
+                : 'text-slate-400'
+            }`}
+          >
+            {tabLabel[t]}
+          </button>
+        ))}
+      </div>
+
+      <main className="max-w-4xl mx-auto py-6 px-4 sm:px-6">
+        {activeTab === 'members' && (
+          <MembersTab
+            members={members}
+            onAdd={addMember}
+            onUpdate={updateMember}
+            onRemove={removeMember}
+          />
+        )}
+        {activeTab === 'expenses' && (
+          <ExpensesTab
+            expenses={expenses}
+            members={members}
+            onAdd={addExpense}
+            onUpdate={updateExpense}
+            onRemove={removeExpense}
+            onTogglePaid={toggleExpensePaid}
+          />
+        )}
+        {activeTab === 'products' && (
+          <ProductsTab
+            products={products}
+            members={members}
+            onAdd={addProduct}
+            onUpdate={updateProduct}
+            onRemove={removeProduct}
+          />
+        )}
+        {activeTab === 'balances' && (
+          <BalancesTab
+            members={members}
+            products={products}
+            expenses={expenses}
+          />
+        )}
+      </main>
+
+      {resetConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="bg-slate-900 border border-slate-700 rounded-xl p-6 max-w-sm w-full shadow-2xl">
+            <h3 className="text-lg font-bold text-white mb-2">¿Reiniciar juntada?</h3>
+            <p className="text-sm text-slate-400 mb-6">
+              Se borrarán todos los integrantes, gastos y productos. Esta acción no se puede deshacer.
+            </p>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setResetConfirm(false)}
+                className="flex-1 px-4 py-2 rounded bg-slate-800 hover:bg-slate-700 text-slate-300"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={resetGroup}
+                className="flex-1 px-4 py-2 rounded bg-red-600 hover:bg-red-500 text-white font-medium"
+              >
+                Sí, reiniciar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default App

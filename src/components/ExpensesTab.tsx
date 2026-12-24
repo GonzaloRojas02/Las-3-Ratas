@@ -2,6 +2,39 @@ import { useState } from 'react'
 import type { Expense } from '../types'
 import { formatMoney } from '../utils/calculations'
 
+// Filtro: permite solo dígitos y hasta dos decimales (formato es-AR "15.000,50" -> internamente se normaliza)
+const ALLOWED_CHARS = /[^0-9.,]/g
+
+// Normaliza el texto del usuario a un número sin espacios/símbolos y con punto decimal.
+// Acepta tanto "1500" como "1500,5" (coma decimal) y "1.500,50" (punto de miles).
+function sanitizeAmount(raw: string): string {
+  // Quita todo lo que no sea dígito, coma o punto
+  let value = raw.replace(ALLOWED_CHARS, '')
+  // Si hay coma, la convertimos a punto decimal
+  value = value.replace(/,/g, '.')
+  // Si hay más de un punto, solo conserva el primero
+  const firstDot = value.indexOf('.')
+  if (firstDot !== -1) {
+    value =
+      value.slice(0, firstDot + 1) +
+      value.slice(firstDot + 1).replace(/\./g, '')
+  }
+  // Máximo 2 decimales
+  if (firstDot !== -1) {
+    const intPart = value.slice(0, firstDot + 1)
+    const decPart = value.slice(firstDot + 1).slice(0, 2)
+    value = intPart + decPart
+  }
+  // Quita ceros a la izquierda al inicio (opcional, evita "007")
+  value = value.replace(/^0+(?=\d)/, '')
+  return value
+}
+
+function parseAmount(value: string): number {
+  const n = Number.parseFloat(value)
+  return Number.isFinite(n) ? n : 0
+}
+
 export function ExpensesTab({
   expenses,
   members,
@@ -31,9 +64,12 @@ export function ExpensesTab({
 
   const payerName = (id: string) => members.find((m) => m.id === id)?.name ?? '-'
 
+  const handleAmountChange = (setter: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setter(sanitizeAmount(e.target.value))
+
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault()
-    const amount = parseFloat(newExpense.amount)
+    const amount = parseAmount(newExpense.amount)
     if (!newExpense.description.trim() || isNaN(amount) || amount <= 0) return
     onAdd({
       description: newExpense.description.trim(),
@@ -55,7 +91,7 @@ export function ExpensesTab({
   }
 
   const handleSave = () => {
-    const amount = parseFloat(form.amount)
+    const amount = parseAmount(form.amount)
     if (editingId && form.description.trim() && !isNaN(amount) && amount > 0) {
       onUpdate(editingId, {
         description: form.description.trim(),
@@ -82,13 +118,15 @@ export function ExpensesTab({
             type="text"
             value={newExpense.description}
             onChange={(e) => setNewExpense({ ...newExpense, description: e.target.value })}
-            placeholder="Descripción (ej. comida)"
+            placeholder="Producto (ej. cerveza)"
             className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
           />
           <input
-            type="number"
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
             value={newExpense.amount}
-            onChange={(e) => setNewExpense({ ...newExpense, amount: e.target.value })}
+            onChange={handleAmountChange((v) => setNewExpense({ ...newExpense, amount: v }))}
             placeholder="0,00"
             className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
           />
@@ -105,7 +143,7 @@ export function ExpensesTab({
           </select>
           <button
             type="submit"
-            disabled={!newExpense.description.trim() || isNaN(parseFloat(newExpense.amount)) || parseFloat(newExpense.amount) <= 0}
+            disabled={!newExpense.description.trim() || parseAmount(newExpense.amount) <= 0}
             className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium transition"
           >
             Agregar gasto
@@ -117,7 +155,7 @@ export function ExpensesTab({
         <table className="w-full text-left border-collapse border border-slate-800 rounded-xl">
           <thead>
             <tr className="border-b border-slate-800 bg-slate-900/50">
-              <th className="px-4 py-3 text-left text-sm font-semibold text-slate-400">Descripción</th>
+              <th className="px-4 py-3 text-left text-sm font-semibold text-slate-400">Producto</th>
               <th className="px-4 py-3 text-left text-sm font-semibold text-slate-400">Monto</th>
               <th className="px-4 py-3 text-left text-sm font-semibold text-slate-400">Pagado por</th>
               <th className="px-4 py-3 text-left text-sm font-semibold text-slate-400">Estado</th>
@@ -145,9 +183,11 @@ export function ExpensesTab({
                     {editing ? (
                       <input
                         value={form.amount}
-                        onChange={(e) => setForm({ ...form, amount: e.target.value })}
+                        onChange={handleAmountChange((v) => setForm({ ...form, amount: v }))}
                         className="w-full px-2 py-1 rounded bg-slate-900 border border-emerald-500 text-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                        type="number"
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
                       />
                     ) : (
                       formatMoney(expense.amount)

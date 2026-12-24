@@ -41,14 +41,12 @@ export function ExpensesTab({
   onAdd,
   onUpdate,
   onRemove,
-  onTogglePaid,
 }: {
   expenses: Expense[]
   members: { id: string; name: string }[]
   onAdd: (expense: Omit<Expense, 'id'>) => void
   onUpdate: (id: string, changes: Partial<Expense>) => void
   onRemove: (id: string) => void
-  onTogglePaid: (id: string) => void
 }) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState({
@@ -159,7 +157,6 @@ export function ExpensesTab({
               <th className="px-4 py-3 text-left text-sm font-semibold text-slate-400">Producto</th>
               <th className="px-4 py-3 text-left text-sm font-semibold text-slate-400">Monto</th>
               <th className="px-4 py-3 text-left text-sm font-semibold text-slate-400">Pagado por</th>
-              <th className="px-4 py-3 text-left text-sm font-semibold text-slate-400">Estado</th>
               <th className="px-4 py-3 text-left text-sm font-semibold text-slate-400">Acciones</th>
             </tr>
           </thead>
@@ -208,18 +205,6 @@ export function ExpensesTab({
                     ) : (
                       payerName(expense.paidById)
                     )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <button
-                      onClick={() => onTogglePaid(expense.id)}
-                      className={`px-3 py-1.5 rounded text-xs font-medium transition ${
-                        expense.paid
-                          ? 'bg-emerald-900/50 border border-emerald-700 text-emerald-400'
-                          : 'bg-slate-800 border border-slate-700 text-slate-400 hover:bg-slate-700'
-                      }`}
-                    >
-                      {expense.paid ? 'Pagada' : 'Pendiente'}
-                    </button>
                   </td>
                   <td className="px-4 py-3">
                     {editing ? (

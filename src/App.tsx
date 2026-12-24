@@ -118,18 +118,6 @@ export function App() {
     })
   }
 
-  const toggleExpensePaid = (id: string) => {
-    setGroup((g: Group | null) => {
-      if (!g) return g
-      return {
-        ...g,
-        expenses: g.expenses.map((e: Expense) =>
-          e.id === id ? { ...e, paid: !e.paid } : e,
-        ),
-      }
-    })
-  }
-
   const addProduct = (product: Omit<Product, 'id'>) => {
     setGroup((g: Group | null) => {
       if (!g) return g
@@ -237,7 +225,6 @@ export function App() {
             onAdd={addExpense}
             onUpdate={updateExpense}
             onRemove={removeExpense}
-            onTogglePaid={toggleExpensePaid}
           />
         )}
         {activeTab === 'products' && (

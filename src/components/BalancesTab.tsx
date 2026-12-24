@@ -29,6 +29,13 @@ export function BalancesTab({
     setTimeout(() => setCopiedAlias(null), 1500)
   }
 
+  const getMemberAlias = (memberId: string, memberName: string): string | null => {
+    const byId = members.find((m) => m.id === memberId)?.alias?.trim()
+    if (byId) return byId
+    const norm = memberName.trim().toLowerCase()
+    const byName = members.find((m) => m.name.trim().toLowerCase() === norm)?.alias?.trim()
+    return byName || null
+  }
   const balances = computeBalances(members, products, expenses)
   const transfers = computeTransfers(balances)
 
@@ -74,8 +81,8 @@ export function BalancesTab({
         const from = members.find((m) => m.id === t.from)?.name ?? t.from
         const toMember = members.find((m) => m.id === t.to)
         const to = toMember?.name ?? t.to
-        const alias = toMember?.alias
-        const aliasPart = alias ? ` (alias: ${alias})` : ''
+        const alias = getMemberAlias(t.to, to)
+        const aliasPart = alias ? ` (Alias: ${alias})` : ''
         lines.push(`• ${from} → ${to}${aliasPart}: ${formatMoney(t.amount)}`)
       })
     }
@@ -162,21 +169,23 @@ export function BalancesTab({
               const from = members.find((m) => m.id === t.from)?.name ?? t.from
               const toMember = members.find((m) => m.id === t.to)
               const to = toMember?.name ?? t.to
-              const alias = toMember?.alias
+              const alias = getMemberAlias(t.to, to)
               return (
                 <div key={i} className="flex items-center justify-between px-3 py-2 rounded bg-slate-800 border border-slate-700">
                   <div className="flex flex-col">
                     <span className="text-white">{from} → {to}</span>
-                    {alias && (
+                    {alias ? (
                       <span className="text-xs text-emerald-400 flex items-center gap-2 mt-1">
                         Alias: {alias}
                         <button
                           onClick={() => copyAlias(alias)}
                           className="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-300 text-xs"
                         >
-                          {copiedAlias === alias ? '¡Copiado!' : 'Copiar alias'}
+                          {copiedAlias === alias ? '¡Copiado!' : 'Copiar'}
                         </button>
                       </span>
+                    ) : (
+                      <span className="text-xs text-slate-500 italic mt-1">sin alias</span>
                     )}
                   </div>
                   <span className="text-emerald-400 font-semibold">{formatMoney(t.amount)}</span>
